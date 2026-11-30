@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BhuSign-PQ dashboard</title>
+<style>
+:root {
+  --paper: #FAFBF8;
+  --sheet: #FFFFFF;
+  --ink: #1F2A44;
+  --ink-soft: #55607A;
+  --rule: #D5D9E0;
+  --survey: #1F6F6B;
+  --survey-tint: #E6F1EF;
+  --stamp: #5B3F9E;
+  --fault: #B3261E;
+  --fault-tint: #FBECEA;
+  --doc: Cambria, "Source Serif Pro", Georgia, serif;
+  --ui: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.45; }
+button { font: inherit; }
+:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 22px 32px 16px; border-bottom: 1px solid var(--rule); }
+.top h1 { margin: 0; font-family: var(--doc); font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+.top p { margin: 2px 0 0; color: var(--ink-soft); max-width: 70ch; }
+.top .tools { display: flex; gap: 10px; flex-shrink: 0; }
+
+.board { display: grid; grid-template-columns: minmax(330px, 1.15fr) minmax(260px, 0.8fr) minmax(330px, 1.15fr); gap: 0; }
+.col { padding: 20px 28px 24px; border-right: 1px solid var(--rule); min-width: 0; }
+.col:last-child { border-right: 0; }
+.col h2 { margin: 0 0 4px; font-family: var(--doc); font-size: 21px; font-weight: 700; }
+.col .lede { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
+
+.btn { display: inline-flex; align-items: center; gap: 10px; border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); padding: 8px 14px; border-radius: 6px; cursor: pointer; text-align: left; }
+.btn:hover:not(:disabled) { background: var(--ink); color: var(--sheet); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.btn.quiet { border-color: var(--rule); color: var(--ink-soft); }
+.btn.quiet:hover:not(:disabled) { background: var(--ink-soft); border-color: var(--ink-soft); color: var(--sheet); }
+.btn.danger { border-color: var(--fault); color: var(--fault); }
+.btn.danger:hover:not(:disabled) { background: var(--fault); color: var(--sheet); }
+.steps { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.hint { font-size: 13px; color: var(--ink-soft); margin: 4px 0 0 2px; }
+
+.sheet { position: relative; background: var(--sheet); border: 1px solid var(--rule); border-top: 6px solid var(--survey); padding: 16px 18px 18px; box-shadow: 0 1px 0 var(--rule); }
+.sheet.forged { border-top-color: var(--fault); }
+.sheet .form-title { font-family: var(--doc); font-size: 15px; font-weight: 700; color: var(--survey); margin: 0; }
+.sheet.forged .form-title { color: var(--fault); }
+.sheet .form-sub { font-size: 12px; color: var(--ink-soft); margin: 0 0 10px; }
+.sheet textarea { width: 100%; min-height: 92px; resize: vertical; border: 0; border-bottom: 1px dashed var(--rule); background: transparent; font-family: var(--doc); font-size: 18px; line-height: 1.5; color: var(--ink); padding: 4px 0; }
+.sheet textarea:focus { outline: none; border-bottom-color: var(--survey); }
+.sheet .meta { margin-top: 10px; font-size: 12px; color: var(--ink-soft); min-height: 48px; padding-right: 190px; }
+
+.stamp { position: absolute; right: 18px; bottom: 14px; padding: 6px 14px 5px; border: 3.5px double currentColor; border-radius: 6px; font-family: var(--doc); font-weight: 700; font-size: 26px; letter-spacing: 0.08em; transform: rotate(-9deg); opacity: 0; pointer-events: none; mix-blend-mode: multiply; background: rgba(255,255,255,0.35); }
+.stamp small { display: block; font-size: 11px; letter-spacing: 0.02em; font-weight: 400; text-align: center; }
+.stamp.show { opacity: 0.92; animation: press 260ms cubic-bezier(.2,.9,.3,1.2); }
+.stamp.ok { color: var(--stamp); }
+.stamp.bad { color: var(--fault); }
+.stamp.signed { color: var(--survey); }
+@keyframes press { from { transform: rotate(-9deg) scale(1.7); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 0.92; } }
+
+.memory { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.counter { border: 1px solid var(--rule); background: var(--sheet); padding: 12px 14px 14px; }
+.counter .label { font-size: 13px; font-weight: 600; }
+.counter .sub { font-size: 12px; color: var(--ink-soft); }
+.counter .value { font-family: var(--doc); font-size: 64px; line-height: 1; font-weight: 700; margin-top: 8px; font-variant-numeric: tabular-nums; transition: color 200ms; }
+.counter.anchor { border-color: #C9B9EA; }
+.counter.anchor .value { color: var(--stamp); }
+.memory.out .counter.state { border-color: var(--fault); background: var(--fault-tint); }
+.memory.out .counter.state .value { color: var(--fault); }
+.rule { margin: 12px 0 0; padding: 10px 12px; border-left: 4px solid var(--survey); background: var(--survey-tint); font-size: 14px; }
+.memory.out + .rule { border-left-color: var(--fault); background: var(--fault-tint); }
+.usage { margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+.bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--survey); transition: width 300ms; }
+
+table.ledger { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+.ledger th { text-align: left; font-weight: 600; color: var(--ink-soft); border-bottom: 1px solid var(--ink); padding: 4px 6px; }
+.ledger td { border-bottom: 1px solid var(--rule); padding: 4px 6px; font-family: var(--mono); font-size: 12px; }
+.ledger tr.reuse td { color: var(--fault); background: var(--fault-tint); }
+.ledger td.flag { font-family: var(--ui); font-weight: 600; }
+.ledger-wrap { max-height: 210px; overflow: auto; }
+.empty { color: var(--ink-soft); font-size: 13px; font-style: italic; margin: 8px 0 0; }
+
+.cost { margin-top: 18px; }
+.cost img { width: 100%; border: 1px solid var(--rule); background: var(--sheet); }
+.cost p { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+.console { border-top: 1px solid var(--rule); background: var(--ink); color: #E8ECF4; padding: 14px 32px 20px; }
+.console header { display: flex; justify-content: space-between; align-items: baseline; }
+.console h2 { margin: 0; font-family: var(--doc); font-size: 17px; color: #FFFFFF; }
+.console .note { font-size: 12px; color: #AFB8CC; }
+.console pre { margin: 8px 0 0; max-height: 230px; overflow: auto; font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.console .cmd { color: #9FD8D2; }
+.console .err { color: #FFB4AB; }
+
+.gate { margin: 40px auto; max-width: 560px; text-align: center; }
+.gate h2 { font-family: var(--doc); font-size: 24px; margin: 0 0 8px; }
+.gate p { color: var(--ink-soft); }
+[hidden] { display: none !important; }
+
+@media (max-width: 1100px) {
+  .board { grid-template-columns: 1fr; }
+  .col { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .top { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp.show { animation: none; }
+  .counter .value, .bar span { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>BhuSign-PQ</h1>
+    <p>Quantum-safe signatures for land records. Every button runs the real bhusign program; its exact commands and output appear in the console at the bottom.</p>
+  </div>
+  <div class="tools">
+    <button class="btn quiet" id="btn-tests">Run the RFC 8554 test vectors</button>
+    <button class="btn quiet" id="btn-reset">Start over with new keys</button>
+  </div>
+</header>
+
+<section class="gate" id="gate" hidden>
+  <h2>Generate the registrar's keys to begin</h2>
+  <p>This builds one top Merkle tree and 32 bottom trees: enough one-time keys for 1,024 land records. It takes about five seconds.</p>
+  <button class="btn" id="btn-start">Generate keys</button>
+</section>
+
+<main class="board" id="board" hidden>
+  <section class="col">
+    <h2>Registrar's desk</h2>
+    <p class="lede">The registrar signs a land record. Anyone holding the 60-byte public key can check it.</p>
+    <div class="sheet" id="sheet-a">
+      <p class="form-title">Record of Rights</p>
+      <p class="form-sub">Revenue Department, Ramanagara district</p>
+      <textarea id="record" spellcheck="false" aria-label="Land record text">Parcel 4417, Hobli Ramanagara, owner: Ravi Kumar</textarea>
+      <div class="meta" id="meta-a">Not signed yet.</div>
+      <div class="stamp" id="stamp-a" aria-live="polite"></div>
+    </div>
+    <div class="steps">
+      <button class="btn" id="btn-sign"><span class="n">1</span>Sign this record</button>
+      <button class="btn" id="btn-verify"><span class="n">2</span>Verify this record</button>
+      <p class="hint">To show tampering, change the owner's name in the record, then verify again.</p>
+    </div>
+  </section>
+
+  <section class="col">
+    <h2>Signer's memory</h2>
+    <p class="lede">Each one-time key may sign only once, so the signer must never forget which ones it has used.</p>
+    <div class="memory" id="memory">
+      <div class="counter state">
+        <div class="label">State n</div>
+        <div class="sub">next key, on the signing disk</div>
+        <div class="value" id="v-state">0</div>
+      </div>
+      <div class="counter anchor">
+        <div class="label">Anchor a</div>
+        <div class="sub">kept where backups can't reach</div>
+        <div class="value" id="v-anchor">0</div>
+      </div>
+    </div>
+    <p class="rule" id="rule">The signer signs only when n equals a.</p>
+    <div class="steps">
+      <button class="btn danger" id="btn-rollback"><span class="n">3</span>Restore an old disk backup</button>
+      <p class="hint">Then press Sign again: the protected signer refuses.</p>
+    </div>
+    <div class="usage">
+      <span id="usage-text">0 of 1,024 one-time keys used</span>
+      <div class="bar"><span id="usage-bar"></span></div>
+    </div>
+  </section>
+
+  <section class="col">
+    <h2>Attack bench</h2>
+    <p class="lede">What happens with a signer that has no anchor: the rolled-back key is used again and again.</p>
+    <div class="steps">
+      <button class="btn danger" id="btn-naive"><span class="n">4</span>Sign 8 records with a naive signer</button>
+      <button class="btn" id="btn-audit"><span class="n">5</span>Run the verifier's audit ledger</button>
+    </div>
+    <div class="ledger-wrap" id="ledger-wrap">
+      <p class="empty" id="ledger-empty">The ledger is empty. Run the audit to fill it.</p>
+      <table class="ledger" id="ledger" hidden>
+        <thead><tr><th>One-time key</th><th>Record hash</th><th>Check</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="sheet forged" id="sheet-f" style="margin-top:16px">
+      <p class="form-title">Forged record</p>
+      <p class="form-sub">Never signed by the registrar</p>
+      <textarea id="target" spellcheck="false" aria-label="Record to forge">Parcel 4417, Hobli Ramanagara, owner: Mallory</textarea>
+      <div class="meta" id="meta-f">No forgery attempted yet.</div>
+      <div class="stamp" id="stamp-f" aria-live="polite"></div>
+    </div>
+    <div class="steps">
+      <button class="btn danger" id="btn-forge"><span class="n">6</span>Forge this record and verify it</button>
+    </div>
+    <figure class="cost" id="cost" hidden>
+      <img src="/cost.png" alt="Measured number of tries needed to forge, by number of reused signatures" id="cost-img">
+      <p>Measured cost of a forgery: fewer tries as the same key is reused more often.</p>
+    </figure>
+  </section>
+</main>
+
+<section class="console" aria-label="Program output">
+  <header>
+    <h2>Console</h2>
+    <span class="note">Exact commands sent to bhusign, with their output</span>
+  </header>
+  <pre id="log">Waiting for the first action.</pre>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const log = $("log");
+let busy = false, state = {};
+let firstLog = true;
+
+function write(steps) {
+  if (firstLog) { log.textContent = ""; firstLog = false; }
+  for (const s of steps) {
+    const c = document.createElement("span");
+    c.className = "cmd";
+    c.textContent = "> " + s.cmd + "\n";
+    const o = document.createElement("span");
+    if (s.rc !== 0) o.className = "err";
+    o.textContent = (s.out || "") + "\n\n";
+    log.append(c, o);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+function stamp(id, word, kind, note) {
+  const el = $(id);
+  el.className = "stamp";
+  void el.offsetWidth;
+  el.innerHTML = "";
+  el.append(word);
+  if (note) { const s = document.createElement("small"); s.textContent = note; el.append(s); }
+  el.classList.add(kind, "show");
+}
+
+function clearStamp(id) { $(id).className = "stamp"; }
+
+function render(s) {
+  state = s;
+  $("gate").hidden = s.ready;
+  $("board").hidden = !s.ready;
+  $("v-state").textContent = s.state;
+  $("v-anchor").textContent = s.anchor;
+  const out = s.state !== s.anchor;
+  $("memory").classList.toggle("out", out);
+  $("rule").textContent = out
+    ? `Out of step: n = ${s.state} but a = ${s.anchor}. A backup was restored, so the protected signer will refuse.`
+    : "In step. The signer signs only when n equals a.";
+  const used = Math.max(s.state, s.anchor);
+  $("usage-text").textContent = `${used} of 1,024 one-time keys used`;
+  $("usage-bar").style.width = (used / 1024 * 100) + "%";
+  const rows = s.ledger || [];
+  $("ledger").hidden = rows.length === 0;
+  $("ledger-empty").hidden = rows.length > 0;
+  const tb = $("ledger").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    if (r.reuse) tr.className = "reuse";
+    for (const v of [r.leaf, r.record, r.reuse ? "Key reuse" : "First use"]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.append(td);
+    }
+    tr.lastChild.className = "flag";
+    tb.append(tr);
+  }
+  $("btn-verify").disabled = busy || !s.signed;
+  $("btn-sign").disabled = busy;
+  $("btn-rollback").disabled = busy || !s.signed;
+  $("btn-naive").disabled = busy || !s.signed;
+  $("btn-audit").disabled = busy || !s.signed;
+  $("btn-forge").disabled = busy || !s.signed || s.naive < 1;
+}
+
+async function api(name, body, button, working) {
+  if (busy) return null;
+  busy = true;
+  const label = button ? button.innerHTML : "";
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  if (button) button.lastChild.textContent = working;
+  try {
+    const r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const data = await r.json();
+    if (data.error) { write([{ cmd: name, out: data.error, rc: 1 }]); return null; }
+    write(data.steps);
+    return data;
+  } catch (e) {
+    write([{ cmd: name, out: "The dashboard server is not responding. Check that its window is still open.", rc: 1 }]);
+    return null;
+  } finally {
+    busy = false;
+    if (button) button.innerHTML = label;
+    document.querySelectorAll(".tools button, #btn-start").forEach(b => b.disabled = false);
+    if (state.ready !== undefined) render(state);
+  }
+}
+
+async function refresh() {
+  const r = await fetch("/api/status");
+  render(await r.json());
+}
+
+async function reset(btn) {
+  const d = await api("reset", {}, btn, "Generating keys…");
+  if (!d) return;
+  clearStamp("stamp-a"); clearStamp("stamp-f");
+  $("meta-a").textContent = "Not signed yet.";
+  $("meta-f").textContent = "No forgery attempted yet.";
+  render(d);
+}
+
+$("btn-start").onclick = e => reset(e.currentTarget);
+$("btn-reset").onclick = e => reset(e.currentTarget);
+
+$("btn-tests").onclick = e => api("tests", {}, e.currentTarget, "Running tests…");
+
+$("btn-sign").onclick = async e => {
+  const d = await api("sign", { record: $("record").value }, e.currentTarget, "Signing…");
+  if (!d) return;
+  const s = d.steps[0];
+  if (s.rc === 0) {
+    const leaf = (s.out.match(/leaf (\d+)/) || [])[1];
+    stamp("stamp-a", "SIGNED", "signed", "one-time key " + leaf);
+    $("meta-a").textContent = `Signed with one-time key ${leaf}. Signature: 2,804 bytes.`;
+  } else {
+    stamp("stamp-a", "REFUSED", "bad", "rollback detected");
+    $("meta-a").textContent = "The protected signer refused: its state is behind the anchor.";
+  }
+  render(d);
+};
+
+$("btn-verify").onclick = async e => {
+  const d = await api("verify", { record: $("record").value }, e.currentTarget, "Verifying…");
+  if (!d) return;
+  const ok = d.steps[0].out.trim() === "VALID";
+  stamp("stamp-a", ok ? "VALID" : "INVALID", ok ? "ok" : "bad", ok ? "matches public key" : "record or signature changed");
+  $("meta-a").textContent = ok ? "Verified against the public key." : "Verification failed: this text is not what the registrar signed.";
+  render(d);
+};
+
+$("btn-rollback").onclick = async e => {
+  const d = await api("rollback", {}, e.currentTarget, "Restoring…");
+  if (d) render(d);
+};
+
+$("btn-naive").onclick = async e => {
+  const d = await api("naive", { count: 8 }, e.currentTarget, "Signing 8 records…");
+  if (d) render(d);
+};
+
+$("btn-audit").onclick = async e => {
+  const d = await api("audit", {}, e.currentTarget, "Auditing…");
+  if (d) render(d);
+};
+
+$("btn-forge").onclick = async e => {
+  const d = await api("forge", { target: $("target").value }, e.currentTarget, "Searching for a forgery…");
+  if (!d) return;
+  const found = d.steps[0].out.match(/after (\d+) trials using (\d+) signatures/);
+  const ok = d.steps[1].out.trim() === "VALID";
+  if (found && ok) {
+    stamp("stamp-f", "VALID", "ok", "forged in " + found[1] + " tries");
+    $("meta-f").textContent = `Built from ${found[2]} signatures on one reused key after ${found[1]} tries. The official verifier accepts it.`;
+  } else {
+    stamp("stamp-f", "NO FORGERY", "signed", "not enough reuse");
+    $("meta-f").textContent = "No forgery found. Sign more records with the reused key and try again.";
+  }
+  render(d);
+};
+
+$("cost-img").onload = () => { $("cost").hidden = false; };
+refresh();
+</script>
+</body>
+</html>

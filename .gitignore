@@ -7,3 +7,5 @@ ledger.txt
 win/*.exe
 win/windows_run.log
 win/demo_run/
+dashboard/work/
+__pycache__/

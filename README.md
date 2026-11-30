@@ -26,6 +26,9 @@ and the attack, so each claim can be checked.
     src/main.c      command-line tool (bin/bhusign)
     tests/          known-answer tests (NIST SHA-256, RFC 8554 Test Cases 1 and 2)
     demo/demo.sh    end-to-end attack and defence walkthrough
+    win/run_all.bat the same walkthrough on Windows (needs the release .exe files)
+    dashboard/      browser dashboard that drives bhusign step by step
+    docs/           architecture diagram, forgery-cost experiment and chart
 
 ## Build and test
 
@@ -37,6 +40,17 @@ Linux or macOS with gcc or clang:
 
 Windows: build with MinGW (`mingw32-make`), or open the files in a C11
 compiler. The code uses `rand_s` on Windows and `/dev/urandom` elsewhere.
+
+## Dashboard
+
+A browser page that runs every step with buttons and shows the real commands and
+output underneath. It needs Python 3 and the built program (`make all` on Linux or
+macOS; on Windows put `bhusign.exe` and `test_all.exe` from the v1.0 release into `win/`).
+
+    python dashboard/server.py        (or double-click dashboard\run_dashboard.bat)
+
+It opens http://127.0.0.1:8765/ and only listens on your own machine. Working files
+go to `dashboard/work/`.
 
 ## Commands
 
@@ -75,11 +89,17 @@ falls steeply as the number of reuses rises, because more observed chain values
 give a lower minimum at each digit position. Measured under W8 (fresh keys,
 random messages):
 
-| Reuses | Measured trials (typical) |
-|--------|---------------------------|
-| 2      | more than 3 x 10^7 (none found in 30 M)  |
-| 4      | about 3 x 10^4 (one run: 5,413)          |
-| 8      | about 50 to 100 (one run: 88)            |
+| Reuses | Runs | Median tries to forge |
+|--------|------|-----------------------|
+| 2      | 5    | none found in 30 million (all runs) |
+| 3      | 12   | about 1.5 million (3 runs found none in 30 million) |
+| 4      | 40   | 5,809 |
+| 6      | 40   | 262 |
+| 8      | 40   | 67 |
+| 16     | 40   | 5.5 |
+
+Full data: `docs/forgery_cost.csv` (`python docs/cost_experiment.py` reruns it),
+chart: `docs/forgery_cost.png` (`python docs/plot_cost.py`).
 
 A forged record with 8 reuses took 211 trials, and the forged signature verifies
 under both the C verifier and the Python reference.
