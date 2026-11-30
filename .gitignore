@@ -1,0 +1,6 @@
+bin/
+*.o
+keys/
+state
+anchor
+ledger.txt
