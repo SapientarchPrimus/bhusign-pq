@@ -4,3 +4,6 @@ keys/
 state
 anchor
 ledger.txt
+win/*.exe
+win/windows_run.log
+win/demo_run/
